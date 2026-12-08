@@ -75,11 +75,11 @@ export default function Footer() {
                 info@kisaworksolutions.com
               </a>
               <a
-                href="tel:+15550000000"
+                href="tel:+491631517208"
                 className="flex items-center gap-2 text-sm transition-colors hover:text-white"
               >
                 <Phone size={14} className="shrink-0 text-primary-500" />
-                +1 (555) 000-0000
+                +49 163 151 7208
               </a>
               <a
                 href="https://wa.me/491631517208"

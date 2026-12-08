@@ -169,7 +169,7 @@ export default function Contact() {
                 </div>
                 <div>
                   <p className="text-sm font-medium text-gray-900">{t('contact.info.phone')}</p>
-                  <p className="text-sm text-gray-500">+1 (555) 000-0000</p>
+                  <p className="text-sm text-gray-500">+49 163 151 7208</p>
                 </div>
               </div>
               <div className="flex gap-4">

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import toast from 'react-hot-toast'
 import api from '@/lib/api'
+import FileUpload from '@/components/ui/FileUpload'
 
 interface SiteInfo {
   businessName: string
@@ -158,15 +159,17 @@ export default function Settings() {
   const [savingSite, setSavingSite] = useState(false)
   const [savingNotifs, setSavingNotifs] = useState(false)
 
+  const [logoFiles, setLogoFiles] = useState<File[]>([])
   const [pw, setPw] = useState({ current: '', next: '', confirm: '' })
   const [savingPw, setSavingPw] = useState(false)
 
   useEffect(() => {
     api
-      .get<{ data: Settings }>('/admin/settings')
+      .get<{ data: { key: string; value: string }[] }>('/settings')
       .then(({ data }) => {
-        if (data.data?.site) setSite(data.data.site)
-        if (data.data?.notifications) setNotifs(data.data.notifications)
+        const map = Object.fromEntries((data.data ?? []).map(s => [s.key, s.value]))
+        try { if (map['site']) setSite(JSON.parse(map['site'])) } catch {}
+        try { if (map['notifications']) setNotifs(JSON.parse(map['notifications'])) } catch {}
       })
       .catch(() => {})
       .finally(() => setLoadingInit(false))
@@ -176,7 +179,13 @@ export default function Settings() {
     e.preventDefault()
     setSavingSite(true)
     try {
-      await api.put('/admin/settings', { site })
+      await api.put('/settings/site', { value: JSON.stringify(site) })
+      if (logoFiles.length) {
+        const fd = new FormData()
+        fd.append('logo', logoFiles[0])
+        await api.put('/settings/logo', fd)
+        setLogoFiles([])
+      }
       toast.success('Site information saved.')
     } catch {
       toast.error('Failed to save site information.')
@@ -188,7 +197,7 @@ export default function Settings() {
   async function saveNotifs() {
     setSavingNotifs(true)
     try {
-      await api.put('/admin/settings', { notifications: notifs })
+      await api.put('/settings/notifications', { value: JSON.stringify(notifs) })
       toast.success('Notification preferences saved.')
     } catch {
       toast.error('Failed to save preferences.')
@@ -306,6 +315,17 @@ export default function Settings() {
                   onChange={(v) => setSite((s) => ({ ...s, address: v }))}
                   placeholder="123 Business Street, London, UK"
                   textarea
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <FileUpload
+                  files={logoFiles}
+                  onChange={setLogoFiles}
+                  label="Site Logo"
+                  maxFiles={1}
+                  accept={['image/jpeg', 'image/png', 'image/svg+xml']}
+                  acceptHint="JPG, PNG, SVG"
+                  inputAccept=".jpg,.jpeg,.png,.svg"
                 />
               </div>
             </div>

@@ -2,7 +2,7 @@ import { useRef, DragEvent } from 'react'
 import { Paperclip, X, FileText, Image } from 'lucide-react'
 import toast from 'react-hot-toast'
 
-const ACCEPTED_MIME = [
+const DEFAULT_ACCEPT: string[] = [
   'application/pdf',
   'application/msword',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -10,7 +10,6 @@ const ACCEPTED_MIME = [
   'image/png',
 ]
 const MAX_MB = 5
-const MAX_FILES = 5
 
 function formatBytes(bytes: number) {
   return bytes < 1024 * 1024
@@ -22,9 +21,21 @@ interface Props {
   files: File[]
   onChange: (files: File[]) => void
   label?: string
+  maxFiles?: number
+  accept?: string[]
+  acceptHint?: string
+  inputAccept?: string
 }
 
-export default function FileUpload({ files, onChange, label }: Props) {
+export default function FileUpload({
+  files,
+  onChange,
+  label,
+  maxFiles = 5,
+  accept = DEFAULT_ACCEPT,
+  acceptHint = 'PDF, DOC, DOCX, JPG, PNG',
+  inputAccept = '.pdf,.doc,.docx,.jpg,.jpeg,.png',
+}: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
 
   function addFiles(incoming: FileList | null) {
@@ -33,11 +44,11 @@ export default function FileUpload({ files, onChange, label }: Props) {
     const errors: string[] = []
 
     Array.from(incoming).forEach((file) => {
-      if (files.length + valid.length >= MAX_FILES) {
-        errors.push(`Maximum ${MAX_FILES} files allowed`)
+      if (files.length + valid.length >= maxFiles) {
+        errors.push(`Maximum ${maxFiles} file${maxFiles === 1 ? '' : 's'} allowed`)
         return
       }
-      if (!ACCEPTED_MIME.includes(file.type)) {
+      if (!accept.includes(file.type)) {
         errors.push(`${file.name}: unsupported file type`)
         return
       }
@@ -70,7 +81,7 @@ export default function FileUpload({ files, onChange, label }: Props) {
       <div
         role="button"
         tabIndex={0}
-        aria-label="Upload attachments"
+        aria-label="Upload files"
         onClick={() => inputRef.current?.click()}
         onKeyDown={(e) => e.key === 'Enter' && inputRef.current?.click()}
         onDrop={onDrop}
@@ -80,13 +91,13 @@ export default function FileUpload({ files, onChange, label }: Props) {
         <Paperclip size={20} className="text-gray-400" />
         <span className="text-sm text-gray-500">Click to browse or drag files here</span>
         <span className="text-xs text-gray-400">
-          PDF, DOC, DOCX, JPG, PNG · max {MAX_MB} MB each · up to {MAX_FILES} files
+          {acceptHint} · max {MAX_MB} MB each{maxFiles > 1 ? ` · up to ${maxFiles} files` : ''}
         </span>
         <input
           ref={inputRef}
           type="file"
-          multiple
-          accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+          multiple={maxFiles > 1}
+          accept={inputAccept}
           data-testid="file-input"
           className="hidden"
           onChange={(e) => { addFiles(e.target.files); (e.target as HTMLInputElement).value = '' }}
